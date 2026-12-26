@@ -172,7 +172,7 @@ class _DemoPageState extends State<DemoPage> {
                                         ? 'Tap a widget or drag a region'
                                         : client == null
                                             ? 'Local demo'
-                                            : 'Floop connected',
+                                            : 'Floop · SDK',
                                     style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         color: selecting ? ink : muted))),
