@@ -32,9 +32,11 @@ For the [Web example](examples/web/index.html), run `python3 -m http.server 8080
 
 ## Connect a project
 
+For an HTML build or live website, start with a [browser review](https://github.com/lijma/floop-server-doc#start-a-browser-review). No SDK is needed for that workflow. For in-app reports, [publish a version](https://github.com/lijma/floop-client#publish-a-version) and use the returned `serverProject` and `versionId` as your SDK project and version IDs.
+
 Use [Floop SaaS](https://floop-server.vercel.app) or a compatible Floop server with SDK feedback enabled. Choose a ready version for the build you are testing. You will need its project ID (`prj_…`), version ID (`ver_…`) and a submission key.
 
-From a workspace already linked to your project, use [Floop CLI](https://github.com/lijma/floop-client) 2.2.0 or later. Replace `demo` with the local project name and `ver_example` with its server version ID.
+From a [workspace already linked to your project](https://github.com/lijma/floop-client#quickstart), use [Floop CLI](https://github.com/lijma/floop-client) 2.2.0 or later. Replace `demo` with the local project name and `ver_example` with its server version ID.
 
 ```sh
 python -m pip install "floop>=2.2.0"
@@ -172,6 +174,8 @@ Copy the exact `id` from the response, including the `sdk:` prefix. Download a s
 floop comments download --project demo --version-id ver_example --id sdk:UUID --attachment-id screenshot --output screenshot.png
 floop comments resolve sdk:UUID --project demo --version-id ver_example
 ```
+
+To investigate with Codex or Claude Code, [install the CLI skill](https://github.com/lijma/floop-client#use-with-a-coding-agent). Match stack locations to the affected source revision before acting on a suggestion. [See how the pieces fit together](https://github.com/lijma/floop-server-doc#how-it-works).
 
 ## Contributing
 
