@@ -5,7 +5,17 @@ export interface Selection {
   viewport: { width: number; height: number };
   page: string;
 }
+export interface FloopException {
+  platform: "web" | "flutter";
+  source: "caught" | "framework" | "async" | "error" | "rejection";
+  type: "TimeoutException" | "TimeoutError" | "NetworkError" | "SocketException" |
+    "FormatException" | "SyntaxError" | "RangeError" | "TypeError" |
+    "StateError" | "FlutterError" | "Exception";
+  frames: string[];
+}
 export interface Submission {
+  anchor?: Selection | RegionSelection | null;
+  exception?: FloopException | null;
   feedbackId?: string;
   body: string;
   context?: Record<string, unknown>;

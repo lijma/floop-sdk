@@ -88,3 +88,27 @@ test("region capture supports drag, hover and cancellation", () => {
   cancel();
   assert.equal(handlers.size,0);
 });
+
+test("canonical submission supports legacy selection and error clients", async () => {
+  const client = createFeedbackClient({serverUrl:"https://floop.test",projectId:"p",versionId:"v",feedbackKey:"key"});
+  const sent = [];
+  globalThis.fetch = async (_, options) => {
+    sent.push(JSON.parse(options.body));
+    return {ok:true,json:async () => ({feedbackId:"id"})};
+  };
+  const selection = {element:"button"};
+  const exception = {platform:"web",source:"caught",type:"RangeError",frames:[]};
+  await client.submitFeedback({body:"button",feedbackId:"id",selection});
+  await client.submitFeedback({body:"test",exception});
+  await client.submitFeedback({body:"test",context:{floopError:exception}});
+  assert.equal(sent[0].id,"sdk:id");
+  assert.equal(sent[0].type,"feedback");
+  assert.deepEqual(sent[0].anchor,selection);
+  assert.equal(sent[0].exception,null);
+  for (const data of sent.slice(1)) {
+    assert.equal(data.type,"error");
+    assert.deepEqual(data.exception,exception);
+    assert.deepEqual(data.context.floopError,exception);
+    assert.equal(data.anchor,null);
+  }
+});

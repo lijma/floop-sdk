@@ -17,6 +17,10 @@ void main() {
         expect(request.headers['authorization'], 'Bearer key');
         final data = jsonDecode(request.body) as Map<String, dynamic>;
         expect(data['body'], 'feedback');
+        expect(data['id'], 'sdk:id');
+        expect(data['type'], 'feedback');
+        expect(data['anchor'], data['selection']);
+        expect(data['exception'], isNull);
         expect(data['selection']['element'], 'button');
         expect(data['attachments'][0]['data'], 'aGk=');
         return http.Response(jsonEncode({'feedbackId': data['feedbackId']}), 201);

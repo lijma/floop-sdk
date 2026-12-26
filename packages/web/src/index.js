@@ -5,11 +5,17 @@ export function createFeedbackClient({ serverUrl, projectId, versionId, feedback
     serverUrl,
   );
   return {
-    async submitFeedback({ feedbackId = crypto.randomUUID(), body, context = {}, selection, attachments = [] }) {
+    async submitFeedback({ feedbackId = crypto.randomUUID(), body, context = {}, selection,
+      anchor = selection ?? null, exception = context.floopError ?? null, attachments = [] }) {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { Authorization: `Bearer ${feedbackKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ feedbackId, body, context, selection, attachments }),
+        body: JSON.stringify({
+          id: "sdk:" + feedbackId, type: exception ? "error" : "feedback",
+          body, anchor, exception, attachments,
+          context: exception ? {floopError: exception} : context,
+          feedbackId, selection: anchor ?? undefined,
+        }),
       });
       if (!response.ok) throw new Error(`Feedback submission failed (${response.status})`);
       return response.json();

@@ -34,14 +34,21 @@ class FloopFeedbackClient {
     List<FloopAttachment> attachments = const [],
   }) async {
     final id = feedbackId ?? const Uuid().v4();
+    final exception = context['floopError'];
+    final anchor = selection?.toJson();
     final response = await _client.post(
       _uri,
       headers: {'Authorization': 'Bearer $_key', 'Content-Type': 'application/json'},
       body: jsonEncode({
+        'id': 'sdk:$id',
+        'type': exception == null ? 'feedback' : 'error',
+        'anchor': anchor,
+        'exception': exception,
+        // Aliases for servers predating the unified model.
         'feedbackId': id,
         'body': body,
         'context': context,
-        if (selection != null) 'selection': selection.toJson(),
+        if (anchor != null) 'selection': anchor,
         'attachments': attachments.map((attachment) => attachment.toJson()).toList(),
       }),
     );

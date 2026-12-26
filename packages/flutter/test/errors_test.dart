@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +34,24 @@ Object typeFailure() {
 }
 
 void main() {
+  test('error submission sends canonical fields and legacy aliases', () async {
+    final client = FloopFeedbackClient(
+      serverUrl: Uri.parse('https://floop.test'),
+      projectId: 'p', versionId: 'v', feedbackKey: 'key',
+      client: MockClient((req) async {
+        final data = jsonDecode(req.body);
+        expect(data['type'], 'error');
+        expect(data['anchor'], isNull);
+        expect(data['exception'], data['context']['floopError']);
+        expect(data['id'], 'sdk:${data["feedbackId"]}');
+        return http.Response(jsonEncode({'feedbackId': data['feedbackId']}), 201);
+      }),
+    );
+    final id = await FloopErrors(client, allowed: () => true)
+        .record(TimeoutException('test'), StackTrace.current);
+    expect(id, isNotNull);
+  });
+
   testWidgets('automatic handlers preserve the existing callbacks and detach', (t) async {
     final sink = Sink();
     final collector = FloopErrors(sink, allowed: () => true);
