@@ -47,12 +47,18 @@ The Dart package exposes FloopFeedbackClient and a selection layer for elements 
 ## Download and resolve
 
 ```bash
-floop feedback list --project demo --version-id ver_example
-floop feedback download --project demo --version-id ver_example --feedback-id UUID --attachment-id screenshot --output screenshot.png
-floop feedback resolve UUID --project demo --version-id ver_example
+floop comments --json-output --project demo --version-id ver_example
+floop comments download --project demo --version-id ver_example --id sdk:UUID --attachment-id screenshot --output screenshot.png
+floop comments resolve sdk:UUID --project demo --version-id ver_example
 ```
 
-Feedback and its attachments are stored in the Floop version's S3 feedback prefix and are accessible through the owner API.
+Use the exact `id` from the comment list. The owner sees prototype comments
+(`type=comment`), manual SDK feedback (`type=feedback`) and exceptions
+(`type=error`) together. Both SDKs send `anchor` for selections and `exception`
+for errors alongside the legacy fields. The server assigns status and creation
+time. The SDK credential only permits submission.
+
+SDK feedback and its attachments are stored in the Floop version's S3 feedback prefix and are accessible through the owner API.
 
 The Flutter example in `examples/flutter` shows how the host controls its floating button, selection mode, dialog and submission. Supply `FLOOP_SERVER_URL`, `FLOOP_PROJECT_ID`, `FLOOP_VERSION_ID`, and `FLOOP_FEEDBACK_KEY` as Dart defines when running the example. Platform scaffolding can be generated with `flutter create --platforms=web,android,ios .` inside the example directory before running it.
 
@@ -96,7 +102,7 @@ const errors = installErrorCollection(client, {
 // await errors.record(error). At the end of testing call errors.uninstall().
 ```
 
-The version feedback endpoint accepts context.floopError with platform,
+The version feedback endpoint accepts `exception` or legacy `context.floopError` with platform,
 source, type and up to 24 file:line:column frames. The collectors omit raw
 messages, URLs, absolute paths and local variables. Use non-sensitive source
 filenames. Missing frames, minified code or a failed screenshot reduce the
