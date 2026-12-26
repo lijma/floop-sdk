@@ -1,0 +1,40 @@
+name: GitHub SDK release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Verify Web SDK
+        working-directory: packages/web
+        run: node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100
+      - name: Verify Flutter SDK
+        working-directory: packages/flutter
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test --coverage
+          python3 - <<'PY'
+          from pathlib import Path
+          counts = [int(line.split(",")[1]) for line in Path("coverage/lcov.info").read_text().splitlines() if line.startswith("DA:")]
+          assert counts and all(count > 0 for count in counts)
+          PY
+      - name: Package SDKs
+        run: |
+          mkdir -p dist
+          npm pack ./packages/web --pack-destination dist
+          tar -czf dist/floop-feedback-flutter.tar.gz -C packages/flutter lib pubspec.yaml
+      - name: Publish GitHub release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/* --generate-notes

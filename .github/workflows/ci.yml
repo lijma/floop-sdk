@@ -1,0 +1,48 @@
+name: SDK tests
+on:
+  push:
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - name: Require 100% line coverage
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          lines = Path("coverage/lcov.info").read_text().splitlines()
+          counts = []
+          source = ""
+          for line in lines:
+              if line.startswith("SF:"):
+                  source = line[3:]
+              if line.startswith("DA:"):
+                  number, count, *_ = line[3:].split(",")
+                  counts.append(int(count))
+                  if int(count) == 0:
+                      print(f"Uncovered: {source}:{number}")
+          print(f"Covered lines: {sum(count > 0 for count in counts)}/{len(counts)}")
+          assert counts and all(count > 0 for count in counts), "Flutter coverage must be 100%"
+          PY

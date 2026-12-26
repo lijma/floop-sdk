@@ -1,0 +1,8 @@
+node_modules/
+.dart_tool/
+.packages
+build/
+coverage/
+dist/
+pubspec.lock
+.DS_Store

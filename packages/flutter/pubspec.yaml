@@ -1,0 +1,14 @@
+name: floop_feedback
+description: Host-controlled Flutter feedback collection for Floop.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  uuid: ^4.3.3
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Floop SDK host integration example</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font: 16px system-ui, sans-serif; background: #f5f6f7; color: #172027; margin: 0; }
+    main { max-width: 860px; padding: 48px 24px; margin: auto; }
+    section { padding: 24px; background: white; border-radius: 12px; margin: 18px 0; border: 1px solid #dfe3e8; }
+    label { display: block; margin: 12px 0; }
+    input, textarea { font: inherit; margin-top: 6px; width: 100%; padding: 10px; border: 1px solid #9faab5; border-radius: 6px; }
+    button { font: inherit; background: #075b53; color: white; border: 0; padding: 12px 18px; border-radius: 6px; cursor: pointer; }
+    button.secondary { background: #e5eeec; color: #174e48; }
+    dialog { max-width: 480px; width: 95%; border: 1px solid #d3d9d9; border-radius: 10px; padding: 24px; }
+    #highlight { pointer-events: none; position: fixed; border: 2px solid #0b85bd; display: none; z-index: 9999; background: #0b85bd15; }
+    #entry { position: fixed; bottom: 22px; right: 22px; background: #172b4d; }
+    h1 { font-size: 30px; letter-spacing: -.5px; }
+    h2 { font-size: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Host feedback integration</h1>
+    <section>
+      <h2>Floop connection</h2>
+      <label>Server URL <input id="server" type="url" required placeholder="https://floop.example.com"></label>
+      <label>Project ID <input id="project" placeholder="prj_..."></label>
+      <label>Version ID <input id="version" placeholder="ver_..."></label>
+      <label>Submission key <input id="key" type="password" placeholder="flfb_..."></label>
+    </section>
+    <section id="sample-page">
+      <h2>Example product page</h2>
+      <p>Choose this text, the button or a region to attach feedback.</p>
+      <button id="review-target">Continue</button>
+    </section>
+    <p id="status" role="status"></p>
+  </main>
+  <button id="entry">Give feedback</button>
+  <div id="highlight"></div>
+  <dialog id="mode">
+    <h2>How would you like to give feedback?</h2>
+    <button id="pick-element">Select element</button>
+    <button id="pick-region" class="secondary">Select region</button>
+    <button id="general" class="secondary">General feedback</button>
+    <button id="cancel-mode" class="secondary">Cancel</button>
+  </dialog>
+  <dialog id="form-dialog">
+    <form id="feedback-form">
+      <h2>Tell us what happened</h2>
+      <label>Feedback<textarea id="body" required rows="5"></textarea></label>
+      <label>Attach screenshot (optional)<input type="file" id="attachment" accept="image/png,image/jpeg,image/webp"></label>
+      <p id="form-status" role="status"></p>
+      <button type="submit">Send feedback</button>
+      <button id="cancel-form" type="button" class="secondary">Cancel</button>
+    </form>
+  </dialog>
+  <script type="module">
+    import { createFeedbackClient, selectElement, selectRegion } from "../../packages/web/src/index.js";
+    const byId = id => document.getElementById(id);
+    const highlight = byId("highlight");
+    const status = byId("status");
+    let selection;
+    let feedbackId;
+    function openForm(value) {
+      selection = value;
+      feedbackId = crypto.randomUUID();
+      highlight.style.display = "none";
+      byId("form-dialog").showModal();
+    }
+    function draw(rect) {
+      Object.assign(highlight.style, {
+        display: "block",
+        left: rect.x + "px", top: rect.y + "px",
+        width: rect.width + "px", height: rect.height + "px",
+      });
+    }
+    function cancelSelection() {
+      highlight.style.display = "none";
+      status.textContent = "";
+    }
+    byId("entry").onclick = () => byId("mode").showModal();
+    byId("cancel-mode").onclick = () => byId("mode").close();
+    byId("general").onclick = () => { byId("mode").close(); openForm(undefined); };
+    byId("pick-element").onclick = () => {
+      byId("mode").close();
+      status.textContent = "Select an element or press Escape.";
+      selectElement(openForm, {onHover: value => draw(value.rect), onCancel: cancelSelection});
+    };
+    byId("pick-region").onclick = () => {
+      byId("mode").close();
+      status.textContent = "Drag a region or press Escape.";
+      selectRegion(openForm, {onHover: draw, onCancel: cancelSelection});
+    };
+    byId("cancel-form").onclick = () => { byId("form-dialog").close(); cancelSelection(); };
+    byId("feedback-form").onsubmit = async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button[type="submit"]');
+      button.disabled = true;
+      byId("form-status").textContent = "Sending...";
+      try {
+        const client = createFeedbackClient({
+          serverUrl: byId("server").value, projectId: byId("project").value,
+          versionId: byId("version").value, feedbackKey: byId("key").value,
+        });
+        const file = byId("attachment").files[0];
+        const attachments = [];
+        if (file) {
+          if (file.size > 2000000) throw new Error("Please choose an image smaller than 2 MB.");
+          const data = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result.split(",")[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          attachments.push({id:"screenshot",contentType:file.type,data});
+        }
+        const result = await client.submitFeedback({
+          feedbackId, body:byId("body").value, selection,
+          context:{page:location.origin + location.pathname}, attachments,
+        });
+        byId("form-dialog").close();
+        event.target.reset();
+        status.textContent = "Feedback submitted: " + result.feedbackId;
+      } catch (error) {
+        byId("form-status").textContent = error.message;
+      } finally { button.disabled = false; }
+    };
+  </script>
+</body>
+</html>
