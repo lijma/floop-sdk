@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -49,15 +49,17 @@ void main() {
     final outer = GlobalKey();
     final other = GlobalKey();
     final selected = <FloopSelection>[];
-    await tester.pumpWidget(MaterialApp(
-      home: Scaffold(
-        body: FloopSelectionLayer(
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: MediaQuery(
+        data: const MediaQueryData(size: Size(800, 600)),
+        child: FloopSelectionLayer(
           targetKeys: {'outer': outer, 'button': target, 'missing': GlobalKey()},
           page: '/home',
           onSelected: selected.add,
           child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
             SizedBox(key:outer, width: 200, height: 200, child: Center(child:SizedBox(key:target,width:100,height:100))),
-            SizedBox(key:other,width:100,height:100,child:const ColoredBox(color:Colors.blue)),
+            SizedBox(key:other,width:100,height:100,child:const ColoredBox(color:Color(0xFF2196F3))),
           ])),
         ),
       ),

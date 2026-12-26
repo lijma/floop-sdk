@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
@@ -85,7 +85,7 @@ class FloopSelectionLayer extends StatefulWidget {
     required this.onSelected,
     required this.child,
     this.page,
-    this.highlightColor = Colors.blue,
+    this.highlightColor = const Color(0xFF2196F3),
   });
 
   final Map<String, GlobalKey> targetKeys;
