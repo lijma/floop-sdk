@@ -1,0 +1,41 @@
+name: Flutter demo
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'examples/flutter/**'
+      - '.github/workflows/flutter-demo.yml'
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: examples/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format lib test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-source
+          path: |
+            examples/flutter/lib
+            examples/flutter/test
+      - run: flutter analyze
+      - run: flutter test
+      - run: |
+          flutter create --platforms=ios --org dev.floop --no-pub .
+          flutter build ios --simulator --debug
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator
+          path: examples/flutter/simulator.zip
+          retention-days: 3
