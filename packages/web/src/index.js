@@ -106,3 +106,56 @@ export function selectRegion(onSelect, { onHover = () => {}, onCancel = () => {}
   document.addEventListener("keydown", keydown, true);
   return cancel;
 }
+
+/** Opt-in test reporting. The host chooses a safe canvas, never the entire DOM. */
+export function installErrorCollection(client, { allowed, safeCanvas, target = window }) {
+  const recent = new Map();
+  let active = true;
+  let sending = false;
+  async function record(error, source = "caught") {
+    if (!active || sending) return;
+    sending = true;
+    try {
+      if (!allowed()) return;
+      const name = error?.name;
+      const type = ["TypeError", "RangeError", "SyntaxError", "TimeoutError", "NetworkError"].includes(name)
+        ? name : "Exception";
+      const frames = String(error?.stack ?? "").split("\n")
+        .filter(line => /^\s*at |@/.test(line))
+        .flatMap(line => line.match(/[a-zA-Z0-9_.-]{1,90}\.js:\d{1,8}:\d{1,8}(?=\)?$)/) ?? [])
+        .slice(0, 24);
+      const signature = type + ":" + frames[0];
+      const now = Date.now();
+      for (const [key, time] of recent) if (now - time >= 60000) recent.delete(key);
+      if (recent.has(signature) || recent.size >= 5) return;
+      recent.set(signature, now);
+      const attachments = [];
+      try {
+        const canvas = safeCanvas?.();
+        if (canvas && canvas.width * canvas.height <= 2000000) {
+          const data = canvas.toDataURL("image/png").split(",")[1];
+          if (data && data.length <= 2666668) attachments.push({id:"screenshot",contentType:"image/png",data});
+        }
+      } catch {
+        // A tainted canvas must not prevent a stack-only report.
+      }
+      if (!allowed()) return;
+      return await client.submitFeedback({
+        body: "Web: " + type, context: {floopError:{platform:"web", source, type, frames}}, attachments,
+      });
+    } catch {
+      // Reporting must not cause another unhandled rejection.
+    } finally {
+      sending = false;
+    }
+  }
+  const onError = event => record(event.error, "error");
+  const onRejection = event => record(event.reason, "rejection");
+  target.addEventListener("error", onError);
+  target.addEventListener("unhandledrejection", onRejection);
+  return {record, uninstall() {
+    active = false;
+    target.removeEventListener("error", onError);
+    target.removeEventListener("unhandledrejection", onRejection);
+  }};
+}

@@ -22,3 +22,7 @@ export interface RegionSelection {
   page: string;
 }
 export function selectRegion(onSelect: (selection: RegionSelection) => void, options?: { onHover?: (rect: Selection["rect"]) => void; onCancel?: () => void }): () => void;
+export function installErrorCollection(
+  client: ReturnType<typeof createFeedbackClient>,
+  options: { allowed: () => boolean; safeCanvas?: () => HTMLCanvasElement | null; target?: Window },
+): {record(error: unknown): Promise<{feedbackId: string} | undefined>; uninstall(): void};
