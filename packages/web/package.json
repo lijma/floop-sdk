@@ -1,6 +1,6 @@
 {
   "name": "@floop/feedback",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "exports": "./src/index.js",
   "types": "./src/index.d.ts",
@@ -12,5 +12,14 @@
   },
   "files": [
     "src"
-  ]
+  ],
+  "license": "MIT",
+  "description": "In-app feedback, DOM selection and opt-in error reports for web apps with Floop.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lijma/floop-sdk.git",
+    "directory": "packages/web"
+  },
+  "homepage": "https://github.com/lijma/floop-sdk#web",
+  "bugs": "https://github.com/lijma/floop-sdk/issues"
 }

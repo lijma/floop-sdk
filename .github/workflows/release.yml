@@ -32,10 +32,17 @@ jobs:
           PY
       - name: Package SDKs
         run: |
+          test "$GITHUB_REF_NAME" = "v$(node -p "require('./packages/web/package.json').version")"
+          test "$GITHUB_REF_NAME" = "v$(awk '/^version:/ {print $2}' packages/flutter/pubspec.yaml)"
+          cmp LICENSE packages/web/LICENSE
+          cmp LICENSE packages/flutter/LICENSE
           mkdir -p dist
           npm pack ./packages/web --pack-destination dist
-          tar -czf dist/floop-feedback-flutter.tar.gz -C packages/flutter lib pubspec.yaml
+          tar -czf dist/floop-feedback-flutter.tar.gz -C packages/flutter lib pubspec.yaml LICENSE README.md
+          (cd dist && sha256sum *.tgz *.tar.gz > SHA256SUMS)
       - name: Publish GitHub release assets
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" dist/* --generate-notes
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "Floop SDK $GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
