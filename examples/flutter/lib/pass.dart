@@ -87,15 +87,19 @@ class BoardingPass extends StatelessWidget {
                                         fontSize: 21,
                                         fontWeight: FontWeight.bold,
                                         fontStyle: FontStyle.italic)),
-                                Spacer(),
-                                Text('AE 208  ·  06 JUL'),
+                                SizedBox(width: 12),
+                                Expanded(
+                                    child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerRight,
+                                        child: Text('AE 208  ·  06 JUL'))),
                               ]),
                               const SizedBox(height: 24),
                               Row(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    city('SHA', 'Shanghai', '10:15'),
+                                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: city('SHA', 'Shanghai', '10:15'))),
                                     const Expanded(
                                         child: Column(children: [
                                       Row(children: [
@@ -118,7 +122,7 @@ class BoardingPass extends StatelessWidget {
                                       Text('2h 40m',
                                           style: TextStyle(fontSize: 12)),
                                     ])),
-                                    city('HND', 'Tokyo', '13:55'),
+                                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: city('HND', 'Tokyo', '13:55'))),
                                   ]),
                             ])),
                       )))),
