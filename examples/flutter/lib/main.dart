@@ -29,7 +29,53 @@ class DemoPage extends StatefulWidget {
   State<DemoPage> createState() => _DemoPageState();
 }
 
+class _PreviewSink implements FloopFeedbackClient {
+  @override
+  Future<String> submit({required String body, String? feedbackId,
+    Map<String, Object?> context = const {}, FloopSelection? selection,
+    List<FloopAttachment> attachments = const []}) async => const Uuid().v4();
+  @override
+  void close() {}
+}
+
 class _DemoPageState extends State<DemoPage> {
+  final safeCard = GlobalKey();
+  bool testing = false;
+  late final errors = FloopErrors(client ?? _PreviewSink(),
+    safeBoundary: safeCard, allowed: () => mounted && testing);
+
+  Future<void> testError() async {
+    final accepted = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Test a timeout'),
+      content: Text('Capture the sample boarding pass and stack locations once. '
+         'No keyboard or feedback form is included. '
+        + (client == null ? 'Local preview only.' : 'Send to the configured Floop version.')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx,true), child: const Text('Run test')),
+      ],
+    ));
+    if (accepted != true || !mounted) return;
+    testing = true;
+    try {
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      throw TimeoutException('Seat availability');
+    } on TimeoutException catch (error, stack) {
+      if (!mounted) return;
+      setState(() {});
+      await WidgetsBinding.instance.endOfFrame;
+      final id = await errors.record(error, stack);
+      if (!mounted) return;
+      setState(() {
+        testing = false;
+        if (id != null) reports.insert(0,(text:'Seat check timed out',target:'TimeoutException',id:id));
+      });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(id == null ? 'Not sent. Check connection or wait 60s.' :
+          client == null ? 'Timeout captured locally' : 'Timeout reported to Floop'),
+        action: SnackBarAction(label:'View', onPressed:history)));
+    }
+  }
   final targets = {
     for (final id in [
       'route',
@@ -125,10 +171,12 @@ class _DemoPageState extends State<DemoPage> {
     final pass = SingleChildScrollView(
         controller: scroll,
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
-        child: BoardingPass(
+        child: RepaintBoundary(key:safeCard,child: Column(children:[
+            if(testing) const Padding(padding:EdgeInsets.only(bottom:10),child:Text("Seat availability timed out",style:TextStyle(color:Colors.red))),
+            BoardingPass(
             targets: targets,
             window: window,
-            onSeat: () => setState(() => window = !window)));
+            onSeat: () => setState(() => window = !window))])));
     return Scaffold(
         resizeToAvoidBottomInset: false,
         body: SafeArea(
@@ -142,9 +190,13 @@ class _DemoPageState extends State<DemoPage> {
                             const Expanded(
                                 child: Text('Boarding pass',
                                     style: TextStyle(
-                                        fontSize: 26,
+                                        fontSize: 23,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: -.8))),
+                            IconButton(
+                                tooltip: 'Test error',
+                                onPressed: selecting || testing ? null : testError,
+                                icon: const Icon(Icons.bug_report_outlined, color: ink)),
                             IconButton(
                                 tooltip: 'My feedback',
                                 onPressed: history,
@@ -182,7 +234,7 @@ class _DemoPageState extends State<DemoPage> {
                                     minimumSize: const Size(0, 48),
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 18)),
-                                onPressed: () {
+                                onPressed: testing ? null : () {
                                   ScaffoldMessenger.of(context)
                                       .hideCurrentSnackBar();
                                   setState(() => selecting = !selecting);
