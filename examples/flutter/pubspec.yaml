@@ -1,0 +1,13 @@
+name: floop_feedback_example
+description: Example of a host-owned feedback experience.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  floop_feedback:
+    path: ../../packages/flutter
+flutter:
+  uses-material-design: true

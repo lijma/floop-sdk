@@ -53,3 +53,5 @@ floop feedback resolve UUID --project demo --version-id ver_example
 ```
 
 Feedback and its attachments are stored in the Floop version's S3 feedback prefix and are accessible through the owner API.
+
+The Flutter example in `examples/flutter` shows how the host controls its floating button, selection mode, dialog and submission. Supply `FLOOP_SERVER_URL`, `FLOOP_PROJECT_ID`, `FLOOP_VERSION_ID`, and `FLOOP_FEEDBACK_KEY` as Dart defines when running the example. Platform scaffolding can be generated with `flutter create --platforms=web,android,ios .` inside the example directory before running it.
