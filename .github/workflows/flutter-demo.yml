@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'examples/flutter/**'
+      - 'packages/flutter/**'
       - '.github/workflows/flutter-demo.yml'
 permissions:
   contents: read

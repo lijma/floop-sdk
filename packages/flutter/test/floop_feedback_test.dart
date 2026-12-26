@@ -79,6 +79,11 @@ void main() {
     await tester.dragFrom(const Offset(20,20),const Offset(100,80));
     await tester.pump();
     expect(selected.last.element,'region');
-    expect(selected.last.rect.width,greaterThan(0));
+    expect(selected.last.rect, const Rect.fromLTWH(20, 20, 100, 80));
+    final quick = await tester.startGesture(const Offset(160, 100));
+    await quick.moveTo(const Offset(80, 60));
+    await quick.up();
+    await tester.pump();
+    expect(selected.last.rect, const Rect.fromLTWH(80, 60, 80, 40));
   });
 }

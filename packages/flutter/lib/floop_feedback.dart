@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/rendering.dart';
 import 'package:http/http.dart' as http;
@@ -152,6 +153,7 @@ class _FloopSelectionLayerState extends State<FloopSelectionLayer> {
       Positioned.fill(
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          dragStartBehavior: DragStartBehavior.down,
           onTapUp: (details) {
             final hit = _hitTest(details.globalPosition, MediaQuery.sizeOf(context));
             _select(hit, details.globalPosition - details.localPosition);
@@ -166,7 +168,9 @@ class _FloopSelectionLayerState extends State<FloopSelectionLayer> {
             setState(() => _highlight = Rect.fromPoints(_dragStart!, _dragEnd!).shift(-_layerOrigin!));
           },
           onPanEnd: (_) {
-            final rect = Rect.fromPoints(_dragStart!, _dragEnd!);
+            final area = Rect.fromPoints(_dragStart!, _dragEnd!);
+            final rect = Rect.fromLTWH(area.left, area.top,
+              area.width < 1 ? 1 : area.width, area.height < 1 ? 1 : area.height);
             _select(FloopSelection(element: 'region', rect: rect,
               viewport: MediaQuery.sizeOf(context), page: widget.page), _layerOrigin!);
           },
