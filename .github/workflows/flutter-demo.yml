@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   simulator:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 20
     defaults:
       run:
@@ -32,10 +32,38 @@ jobs:
       - run: flutter test
       - run: |
           flutter create --platforms=ios --org dev.floop --no-pub .
-          flutter build ios --simulator --debug
+          flutter build ios --simulator --debug --config-only
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$PWD/build/ios/iphonesimulator" -quiet
           ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app simulator.zip
       - uses: actions/upload-artifact@v4
         with:
           name: ios-simulator
           path: examples/flutter/simulator.zip
+          retention-days: 3
+  web-demo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format lib test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatted-demo
+          path: |
+            examples/flutter/lib
+            examples/flutter/test
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build web --no-web-resources-cdn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flutter-web
+          path: examples/flutter/build/web
           retention-days: 3
