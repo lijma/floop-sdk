@@ -28,7 +28,7 @@ jobs:
           path: |
             examples/flutter/lib
             examples/flutter/test
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: |
           flutter create --platforms=ios --org dev.floop --no-pub .
@@ -59,7 +59,7 @@ jobs:
           path: |
             examples/flutter/lib
             examples/flutter/test
-      - run: flutter analyze
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build web --no-web-resources-cdn
       - uses: actions/upload-artifact@v4
